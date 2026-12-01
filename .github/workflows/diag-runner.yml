@@ -1,0 +1,18 @@
+name: Runner diag
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diag15:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - name: Versions
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          swift --version
+          ls /Applications | grep -i xcode || true
