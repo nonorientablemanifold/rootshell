@@ -26,12 +26,29 @@ jobs:
           swift --version
           uname -m
 
+      - name: Provide credentials for SwiftPM artifact downloads
+        # SPM 下载 GitHub Releases 上的二进制依赖（ripgrep/ghosttykit/curl_ios...）
+        # 走的是 api.github.com，未认证请求按 60 次/小时/IP 限流，
+        # runner 共享 IP 极易耗尽 → 403 badResponseStatusCode。
+        # SwiftPM 支持 .netrc，用 token 认证即可绕过未认证限流。
+        env:
+          SPM_GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > ~/.netrc <<NETRC
+          machine api.github.com login x-access-token password ${SPM_GH_TOKEN}
+          machine github.com login x-access-token password ${SPM_GH_TOKEN}
+          machine objects.githubusercontent.com login x-access-token password ${SPM_GH_TOKEN}
+          NETRC
+          chmod 600 ~/.netrc
+          echo "netrc written ($(wc -l < ~/.netrc) lines)"
+
       - name: Cache Swift Package Manager
         uses: actions/cache@v4
         with:
           path: |
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/Caches/org.swift.swiftpm-manifest
+            SourcePackages
           key: spm-${{ hashFiles('rootshell.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
           restore-keys: spm-
 
